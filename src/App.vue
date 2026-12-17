@@ -1,239 +1,63 @@
-<!-- used the 'lodash' library for 'shuffle ' method download through console using npm install lodash-->
-
 <template>
-    <div class="application">
-<h1 class="sr-only">Bucket-o-pops</h1>
-<img src="../public/photos/orgin-logo.png" alt="Bucket-o-pops" class="title"/>
-<div class="instructions">
-     <p> How many popsicle flavors can you find?</p>
-   </div>
-   
-
-    <transition-group tag="section" class="game-board" name="shuffle-card">
-    
-  <CardValue
-   v-for="card in cardList" 
-   
-   :key="`${card.value} -${card.variant}`" 
-   :value="card.value"
-   :matched="card.matched"
-   :visible="card.visible"
-   :position="card.position"
-   @select-card="flipCard"
-   />
-    
-
-    </transition-group>
-
-    <button :onclick="restartGame" class="button">
-        <img src="../public/photos/restart.png"/> Refresh
-    </button>
-        </div>
+  <main>
+    <header>
+      <p class="brand">Publishing Every Possibility</p>
+      <h1>Bucket <em>O’</em> Pops</h1>
+      <p>Flip two cards. Match all six flavors.</p>
+    </header>
+    <div class="stats">
+      <strong aria-live="polite">{{ remaining ? remaining + ' pairs left' : 'You won!' }}</strong>
+      <span>Moves <b>{{ moves }}</b></span>
+      <button @click="restartGame">↻ Restart</button>
+    </div>
+    <section aria-label="Memory cards">
+      <CardValue v-for="(card,i) in cards" :key="card.id" :card="card"
+        :index="i" @select-card="flipCard(i)" />
+    </section>
+    <footer><a href="https://publishingeverypossibility.com/" target="_blank" rel="noopener">Publishing Every Possibility ↗</a>
+    <a href="https://github.com/PublishingEveryPossibility/Bucket-O-Pops-CardGame" target="_blank" rel="noopener">View code ↗</a></footer>
+  </main>
 </template>
-<script>
-// ref used with reactive data
-// watch method allows us to watch the userSelection array for card matches
-import {computed,ref, watch} from 'vue'
-import CardValue from './components/CardValue.vue';
-import { launchConfetti} from './utilities/confetti';
-// importing lodash
-import _ from 'lodash'
+<script setup>
+import {ref,computed,onUnmounted} from 'vue'
+import shuffle from 'lodash/shuffle'
+import confetti from 'canvas-confetti'
+import CardValue from './components/CardValue.vue'
 
-export default{
-    name:'App',
-    components:{
-      CardValue
-    },
-    setup(){
-
-        // ref() is used to define reactive data
-        const cardList = ref([])
-        const userSelection = ref([])
-        const status = computed(()=>{
-            if(remainingPairs.value === 0){
-                return 'Player wins!'
-            }else{
-                return `Remaining Pairs: ${remainingPairs.value}`
-            }
-        })
-
-
-        const remainingPairs = computed(() => {
-            const remainingCards = cardList.value.filter(card => card.matched === false).length
-            
-            return remainingCards / 2
-        })
-
-        
-        //restart game
-
-        const restartGame = () =>{
-            cardList.value = _.shuffle(cardList.value)
-
-            cardList.value = cardList.value.map((card,index) =>{
-                return{
-                    ...card,
-                    matched: false,
-                    position:index,
-                    visible: false
-                }
-            })
-        }
-
-        //Card values
-        const cardItems = ['pineapple','pop-2','coconut','cuba-libre','watermelon','banana']
-
-        cardItems.forEach(item => {
-            cardList.value.push({
-                value:item,
-                variant:1,
-                visible:false,
-                position:null,
-                matched:false,
-            })
-     
-            cardList.value.push({
-                value:item,
-                variant:2,
-                visible:true,
-                position:null,
-                matched:false,
-            })
-        })
-
-        cardList.value = cardList.value.map((card,index) =>{
-                return{
-                    ...card,
-                    position:index,
-                }
-        })
-        const flipCard = (payload) =>{
-            //must use '.value '
-            cardList.value[payload.position].visible = true
-
-            if(userSelection.value[0]){
-                //ensures the same card cannot match itself
-                if(userSelection.value[0].position === payload.position && userSelection.value[0].faceValue === payload.faceValue){
-                    return
-                }else{
-                userSelection.value[1] = payload
-            } }else{
-                userSelection.value[0] = payload
-            }
-        }
-        watch(remainingPairs, currentValue =>{
-            if(currentValue === 0){
-                launchConfetti();
-            }
-        })
-
-        // calling the watch method to check userSelection values
-        watch(userSelection,(currentValue) => {
-            if(currentValue.length == 2){
-                const cardOne = currentValue[0]
-                const cardTwo = currentValue[1]
-
-                if(cardOne.faceValue == cardTwo.faceValue){
-                 
-                    cardList.value[cardOne.position].matched=true
-                    cardList.value[cardTwo.position].matched = true
-                }else{
-                    // fix cards matching too quickly
-                    setTimeout(()=>{
-                    cardList.value[cardOne.position].visible = false
-                    cardList.value[cardTwo.position].visible = false
-                    },500)
-               
-                        }
-
-                userSelection.value.length = 0
-                        }},{ deep: true})
-// have to return all methods and functions here
-        return{
-            cardList,
-            flipCard,
-            userSelection,
-            status,
-            remainingPairs,
-            restartGame
-        }
-    }
+const flavors = ['pineapple','pop-2','coconut','cuba-libre','watermelon','banana']
+const cards = ref([])
+const moves = ref(0)
+const remaining = computed(()=>cards.value.filter(c=>!c.matched).length / 2)
+import {createRound} from './round.mjs'
+let round
+function restartGame(){
+  round?.dispose()
+  moves.value = 0
+  confetti.reset()
+  cards.value = shuffle([...flavors,...flavors].map((value,id)=>({id,value,visible:false,matched:false})))
+  round = createRound(cards.value, () => {
+    confetti({particleCount:120, spread:90, disableForReducedMotion:true})
+  })
 }
+function flipCard(i){
+  if (round.flip(i)) moves.value++
+}
+onUnmounted(() => round.dispose())
+restartGame()
 </script>
-<style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Fruktur:ital@0;1&display=swap');
-
-.instructions{
-  font-family: "Fruktur", system-ui;
-    color:white;
-    font-size:xx-large;
-    padding-bottom:40px;
-
-
-
-}
-
-
-
-.application{
-    
-    text-align:center;
-    color:white;
-    font-family: "Fruktur", system-ui;
-    background-image:url('../public/photos/WRAPPING\ PAPER\ 4.png');
-    background-repeat:repeat;
-    background-size:contain;
-    background-repeat:repeat;
-    height:180vh;
-    overflow:none;
-    
-}
-
-.game-board{
-
-    display:grid;
-    grid-template-columns: repeat(4,10rem);
-    grid-template-rows: repeat(4,16rem);
-    grid-column-gap:7%;
-    grid-row-gap:10%;
-    justify-content:center;
-    height:50vh;
-    
-    
-}
-.title{
-    height:20rem;
- 
-}
-.sr-only{
-    position:absolute;
-    width:1px;
-    height:1px;
-    margin:-1px;
-    overflow:hidden;
-    clip:rect(0,0,0,0);
-    border:0;
-}
-.button img{
-    height:30px;
-    padding:.5rem;
-}
-.button{
-    position:absolute;
-    margin-top:45vh;
-    font-variant: small-caps;
-    border:none;
-    background-color:rgb(135, 204, 135);
-    color:white;
-    height:30px;
-    font-size:large;
-    
-  
-    
- 
-}
-/* built in vue animation */
-.shuffle-card-move{
-    transition: transform .8s ease-in;
-}
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff5df;color:#253d36;font:16px system-ui,sans-serif}
+main{width:min(94vw,600px,78svh);min-width:min(94vw,340px);margin:auto;padding:clamp(12px,3vh,36px) 0;text-align:center}
+p,h1{margin:0}
+.brand{font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#356e5d}
+h1{font:bold clamp(38px,min(11vw,8vh),72px)/1.14 Georgia,serif;letter-spacing:-.065em}
+em{color:#c8362d}
+.stats,footer{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:16px 0 10px;font-size:clamp(13px,3vw,16px)}
+button{color:inherit;cursor:pointer;border:0;font:inherit}
+.stats button{background:#254d41;border-radius:50px;padding:9px 15px;color:white;font-weight:bold}
+button:focus-visible,a:focus-visible{outline:3px solid #1165cc;outline-offset:3px}
+section{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(7px,1.6vw,14px)}
+footer{font-size:clamp(11px,2.5vw,13px);flex-wrap:wrap}
+a{color:#345e52;text-underline-offset:3px}
 </style>
