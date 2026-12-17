@@ -1,36 +1,28 @@
-Bucket O' Pops 
+# Bucket O’ Pops
 
+A Vue 3 memory game. Flip two popsicles at a time to uncover matching flavors. The remaining-pairs counter tracks progress, and a confetti animation celebrates the last match.
 
-How many flavors can you find?
+## How the board works
 
-Try the Bucket O' Pops Card matching game. How many matching pairs can you find.
-Just hit 'refresh' and let's see if you can remember where each card has been placed.
-A quick shuffle will make the matches more diffcult. 
+[App.vue](src/App.vue) keeps the deck and current selection in Vue refs. A watcher handles pairs, while a computed property counts unmatched cards and divides by two. [CardValue.vue](src/components/CardValue.vue) reports each selection to the board. Restarting shuffles the cards with Lodash.
 
-------------------------------------------------------------
-New Product Coming Soon !
+## Run locally
 
-' Cool Down With A Bucket O' Pops Boozy Popsicles ! '
+Install Node.js and npm, then run these commands from the repository root.
 
-## Project setup
-```
-npm install
-```
-
-### Compiles and hot-reloads for development
-```
+```sh
+npm ci
 npm run serve
 ```
 
-### Compiles and minifies for production
-```
-npm run build
-```
+Open the local address printed by Vue CLI. Use `npm run build` for production and `npm run lint` to check the source.
 
-### Lints and fixes files
-```
-npm run lint
-```
+## Quick check
 
-### Customize configuration
-See [Configuration Reference](https://cli.vuejs.org/config/).
+Flip a mismatched pair, then a matched pair. Only the match should reduce the counter. Choose Refresh midway through a round and check that every pair is available again.
+
+Try another Vue project · [Anagram Hunt and Math Facts](https://github.com/PublishingEveryPossibility/MathFacts_Vue3)
+
+## Front-end applications
+
+[Anagram Hunt and Math Facts](https://github.com/PublishingEveryPossibility/MathFacts_Vue3) · [Vue Game Center · personal copy](https://github.com/NotApplicable-lab/AnagamHunt-MathGame-Vue3)
